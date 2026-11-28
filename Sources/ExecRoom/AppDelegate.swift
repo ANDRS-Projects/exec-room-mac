@@ -1,9 +1,12 @@
 import AppKit
+import Sparkle
 
 /// The menus (menu-bar icon, Dock icon, app menu), the room's window, and the two questions at first start (the work folder, then plan or API key).
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let room = Room()
     private let roomWindow = RoomWindow()
+    /// Sparkle: checks the latest release once a day and asks before installing (see Info.plist).
+    private var updates: SPUStandardUpdaterController?
     private var statusItem: NSStatusItem!
     private var openedThisLaunch = false
     private var quitting = false
@@ -46,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Settings.workFolder == nil, !askWorkFolder(firstStart: true) { return NSApp.terminate(nil) }
         if Settings.billing == nil, !askBilling(firstStart: true) { return NSApp.terminate(nil) }
         startRoom()
+        // Started after the first-start questions, so its own questions never come in between. To install an update
+        // it quits the app, which stops the room and every agent run first (applicationShouldTerminate).
+        updates = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     }
 
     private func startRoom() {
@@ -115,6 +121,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default: break
         }
         menu.addItem(item("Show Log", #selector(showLog)))
+        if let updates {
+            let check = item("Check for Updates…", #selector(SPUStandardUpdaterController.checkForUpdates(_:)), target: updates)
+            check.isEnabled = updates.updater.canCheckForUpdates
+            menu.addItem(check)
+        }
         menu.addItem(.separator())
 
         menu.addItem(disabled("Work folder: \(tilde(Settings.workFolder ?? "not chosen"))"))

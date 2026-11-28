@@ -14,11 +14,14 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-VERSION=$(sed -n 's/^version: *//p' "$ROOT/exec-room.ref")
+VERSION=${APP_VERSION:-$(sed -n 's/^version: *//p' "$ROOT/exec-room.ref")}  # APP_VERSION: for a test update only
 REF=$(sed -n 's/^commit: *//p' "$ROOT/exec-room.ref")
 NODE_VERSION=$(sed -n 's/^node: *//p' "$ROOT/exec-room.ref")
 APP="$ROOT/build/Exec Room.app"
 SIGN_ID=${SIGN_ID:--}
+# Where Sparkle looks for updates: the update list attached to the latest GitHub release. A test build can point
+# elsewhere (FEED_URL=http://127.0.0.1:…/appcast.xml) to try an update before releasing.
+FEED_URL=${FEED_URL:-https://github.com/ANDRS-Projects/exec-room-mac/releases/latest/download/appcast.xml}
 
 fail() { echo "build-app: $*" >&2; exit 1; }
 
@@ -43,8 +46,18 @@ BIN=$(swift build --package-path "$ROOT" -c release --arch arm64 --show-bin-path
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/node/bin" "$APP/Contents/Resources/exec-room"
-sed "s/@VERSION@/$VERSION/g" "$ROOT/Resources/Info.plist" > "$APP/Contents/Info.plist"
+sed -e "s/@VERSION@/$VERSION/g" -e "s|@FEED_URL@|$FEED_URL|g" "$ROOT/Resources/Info.plist" > "$APP/Contents/Info.plist"
 cp "$BIN" "$APP/Contents/MacOS/ExecRoom"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/ExecRoom"
+
+echo "build-app: Sparkle (updates)"
+# The framework Swift's package manager fetched (Package.resolved pins the version), without its XPC services: they
+# are only for sandboxed apps, which this one isn't.
+sparkle="$ROOT/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+[ -d "$sparkle" ] || fail "Sparkle.framework isn't in .build/artifacts: run \`swift package resolve\`"
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$sparkle" "$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
 
 echo "build-app: Node $NODE_VERSION"
 cp "$node_bin" "$APP/Contents/Resources/node/bin/node"
@@ -80,8 +93,8 @@ iconutil -c icns "$icon_tmp/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon
 rm -rf "$icon_tmp"
 (cd "$code" && PATH="$NODE_DIR/bin:/usr/bin:/bin" npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
 
-# Inside out: Node first (with what V8 needs, see Resources/node.entitlements), then the app around it. A Developer ID
-# signature gets Apple's secure timestamp, which notarisation requires.
+# Inside out: Sparkle's helpers and framework, Node (with what V8 needs, see Resources/node.entitlements), then the
+# app around them. A Developer ID signature gets Apple's secure timestamp, which notarisation requires.
 if [ "$SIGN_ID" = "-" ]; then
     echo "build-app: signing for this Mac only"
     stamp=""
@@ -89,6 +102,10 @@ else
     echo "build-app: signing as $SIGN_ID"
     stamp="--timestamp"
 fi
+sparkle_in="$APP/Contents/Frameworks/Sparkle.framework"
+for part in "$sparkle_in/Versions/B/Autoupdate" "$sparkle_in/Versions/B/Updater.app" "$sparkle_in"; do
+    codesign --force --sign "$SIGN_ID" --options runtime $stamp "$part"
+done
 codesign --force --sign "$SIGN_ID" --options runtime $stamp --entitlements "$ROOT/Resources/node.entitlements" \
     "$APP/Contents/Resources/node/bin/node"
 codesign --force --sign "$SIGN_ID" --options runtime $stamp "$APP"
