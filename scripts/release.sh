@@ -6,6 +6,7 @@
 #
 # NOTARY_PROFILE  the notarisation sign-in saved in the Keychain with `xcrun notarytool store-credentials`
 #                 (default "exec-room"). This script never sees the password or key behind it.
+# SPARKLE_BIN     the bin/ folder of Sparkle's release, for signing the update list (scripts/appcast.sh).
 # NODE_DIR, EXEC_ROOM_DIR  as for scripts/build-app.sh.
 #
 # Apple checks every program inside and can take a few minutes per submission; a refusal prints Apple's reasons.
@@ -24,6 +25,7 @@ case "${SIGN_ID:-}" in
     *) fail 'set SIGN_ID to your "Developer ID Application: <name> (<team id>)" certificate (see `security find-identity -v -p codesigning`)' ;;
 esac
 security find-identity -v -p codesigning | grep -qF "\"$SIGN_ID\"" || fail "the certificate \"$SIGN_ID\" isn't in your Keychain"
+[ -x "${SPARKLE_BIN:-}/sign_update" ] || fail "set SPARKLE_BIN to the bin folder of Sparkle's release (for the update list)"
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 \
     || fail "no notarisation sign-in saved as \"$NOTARY_PROFILE\": run \`xcrun notarytool store-credentials $NOTARY_PROFILE\` first"
 
@@ -60,8 +62,14 @@ codesign --force --sign "$SIGN_ID" --timestamp "$DMG"
 notarise "$DMG"
 xcrun stapler staple "$DMG"
 
-# 3. What a downloading Mac will check.
+# 3. Sparkle's update list for this release, attached to it with the disk image: apps since 0.1.2 read the one of
+#    the latest release.
+SPARKLE_BIN="$SPARKLE_BIN" "$ROOT/scripts/appcast.sh" "$DMG" "$VERSION" \
+    "https://github.com/ANDRS-Projects/exec-room-mac/releases/download/v$VERSION/$(basename "$DMG")" \
+    "https://github.com/ANDRS-Projects/exec-room-mac/releases/tag/v$VERSION" > "$ROOT/dist/appcast.xml"
+
+# 4. What a downloading Mac will check.
 spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/release: /'
 spctl --assess --type open --context context:primary-signature -vv "$DMG" 2>&1 | sed 's/^/release: /'
 (cd "$ROOT/dist" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
-echo "release: $DMG ($(du -h "$DMG" | cut -f1)), SHA-256 in $(basename "$DMG").sha256"
+echo "release: $DMG ($(du -h "$DMG" | cut -f1)), SHA-256 in $(basename "$DMG").sha256, update list in dist/appcast.xml"

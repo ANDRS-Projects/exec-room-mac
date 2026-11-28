@@ -20,8 +20,11 @@ room from the Dock or the menu bar, without a terminal.
 
 The app is signed by ANDRS Projects Europe B.V. and notarised by Apple. Each release lists the
 SHA-256 of its download, so you can check it with `shasum -a 256 Exec-Room-<version>.dmg`.
-**Updating:** quit Exec Room, download the new version and drag it onto Applications again; your rooms, chats and
-settings stay, since they live outside the app.
+**Updating:** from version 0.1.2 on, Exec Room checks for a new version once a day and asks before installing
+(or choose **Check for Updates…** in its menu). Installing quits the app, which stops the room and every agent run
+first, and opens the new version. Updates are signed with Exec Room's own update key, and the app installs nothing
+that isn't. Your rooms, chats and settings stay, since they live outside the app. On 0.1.0 or 0.1.1, download 0.1.2
+once by hand: quit Exec Room and drag the new version onto Applications.
 
 ## What it does
 
@@ -40,7 +43,7 @@ settings stay, since they live outside the app.
      a **Sign in to Claude** button, and the app never sees your sign-in), or an Anthropic API key,
      paid per use with a limit per run and per day. The key is kept in your Mac's Keychain and
      handed only to the agent runs.
-- **The menu:** whether the room is running, **Show Room Window**, **Open in Browser**, **Show Log**, **Change Work
+- **The menu:** whether the room is running, **Show Room Window**, **Open in Browser**, **Show Log**, **Check for Updates…**, **Change Work
   Folder…**, **Pay With** (plan or key) and **Quit Exec Room**. Changing the folder or how you pay
   restarts the room and asks first, since agents that are working stop.
 - **Quit stops the room and every agent run.** If the app was force-quit and left its room running,
@@ -100,15 +103,24 @@ once per Mac:
 2. **A notarisation sign-in** saved in the Keychain as `exec-room`, with an App Store Connect API key
    (Users and Access → Integrations → Team Keys, role Developer):
    `xcrun notarytool store-credentials exec-room --key <AuthKey_….p8> --key-id <key id> --issuer <issuer id>`.
+3. **The update key**, which signs each update ([Sparkle](https://sparkle-project.org)), saved in the Keychain as
+   `exec-room`. It was made once with Sparkle's `bin/generate_keys --account exec-room`; its public half is
+   `SUPublicEDKey` in `Resources/Info.plist`. On another Mac, import it from its backup with
+   `generate_keys --account exec-room -f <file>`. **Keep a backup** (`generate_keys --account exec-room -x <file>`, then
+   into a password manager): without it no installed app can be updated any more.
+4. **Sparkle's tools**: the `bin/` folder of the [Sparkle release](https://github.com/sparkle-project/Sparkle/releases)
+   that `Package.resolved` pins, given as `SPARKLE_BIN`.
 
 Then:
 
 ```bash
-SIGN_ID="Developer ID Application: <name> (<team id>)" NODE_DIR=… EXEC_ROOM_DIR=… scripts/release.sh
+SIGN_ID="Developer ID Application: <name> (<team id>)" SPARKLE_BIN=… NODE_DIR=… EXEC_ROOM_DIR=… scripts/release.sh
 ```
 
-To publish it: `gh release create v<version> dist/Exec-Room-<version>.dmg dist/Exec-Room-<version>.dmg.sha256`
-(with the release notes), after the version and the pinned Exec Room release in `exec-room.ref` are merged.
+It also writes `dist/appcast.xml`, Sparkle's update list for this release (`scripts/appcast.sh`). To publish:
+`gh release create v<version> dist/Exec-Room-<version>.dmg dist/Exec-Room-<version>.dmg.sha256 dist/appcast.xml`
+(with the release notes), after the version and the pinned Exec Room release in `exec-room.ref` are merged. Apps
+read the update list of the latest release, so a release is offered to everyone as soon as it is published.
 
 Apple checks every program inside; each of the two submissions (the app, then the disk image) can
 take a few minutes, and a refusal prints Apple's reasons. Node is signed again with only what its

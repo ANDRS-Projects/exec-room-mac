@@ -22,6 +22,16 @@
 	<string>6.0</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
+	<!-- Sparkle: the update list of the latest GitHub release, updates signed with the Exec Room update key (its
+	     public half), a check once a day that asks before installing. -->
+	<key>SUFeedURL</key>
+	<string>@FEED_URL@</string>
+	<key>SUPublicEDKey</key>
+	<string>ingCjnTYcL0h6lPH+bO3xvx3lelI//CSHjgQNUVNJBI=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 	<key>NSHumanReadableCopyright</key>
 	<string>Exec Room by ANDRS. AGPL-3.0. Runs Claude Code, which you install and sign in to yourself.</string>
 </dict>
