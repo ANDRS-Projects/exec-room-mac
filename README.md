@@ -80,7 +80,8 @@ NODE_DIR=~/Downloads/node-v22.23.1-darwin-arm64 EXEC_ROOM_DIR=~/exec-room script
 
 The app is written to `build/Exec Room.app` (about 120 MB), signed only for your own Mac unless
 `SIGN_ID` names a Developer ID certificate (see Releasing).
-`exec-room.ref` pins the app's version, the Exec Room commit and the Node.js version; the script
+Every pull request is built the same way on one of GitHub's Macs (the **Build (macOS)** check), which
+also starts the room inside the built app once. `exec-room.ref` pins the app's version, the Exec Room commit and the Node.js version; the script
 refuses a Node that isn't the official build or isn't that version.
 
 ## Releasing

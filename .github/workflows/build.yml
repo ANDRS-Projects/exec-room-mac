@@ -1,0 +1,65 @@
+name: Build
+
+# Builds "Exec Room.app" on a Mac with Apple silicon, as scripts/build-app.sh does on a maintainer's Mac, with the
+# Node version and the Exec Room commit pinned in exec-room.ref, then starts the room inside the built app for a
+# moment. Signed for that runner only: Developer ID signing and notarisation stay on the maintainer's Mac, so no
+# certificate or notarisation key is ever given to GitHub.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build (macOS)
+    runs-on: macos-15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the pins
+        id: pins
+        run: |
+          echo "commit=$(sed -n 's/^commit: *//p' exec-room.ref)" >> "$GITHUB_OUTPUT"
+          echo "node=$(sed -n 's/^node: *//p' exec-room.ref)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ANDRS-Projects/exec-room
+          ref: ${{ steps.pins.outputs.commit }}
+          path: exec-room
+
+      # The nodejs.org build of the pinned version; build-app.sh checks it is that build (its Node.js Foundation
+      # signature, Apple silicon, no libraries from outside macOS) before putting it in the app.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+
+      - name: Build the app
+        run: |
+          NODE_DIR="$(dirname "$(dirname "$(command -v node)")")" EXEC_ROOM_DIR="$GITHUB_WORKSPACE/exec-room" scripts/build-app.sh
+
+      # The room inside the built app, started as the app starts it (app mode, a work folder, its own Node), with a
+      # throwaway home: its page must answer, and SIGTERM must stop it. Claude Code isn't on the runner, so the room
+      # says so in its output and starts anyway.
+      - name: Start the room inside the app
+        run: |
+          app="$GITHUB_WORKSPACE/build/Exec Room.app/Contents/Resources"
+          home="$RUNNER_TEMP/home"
+          mkdir -p "$home/Library/Application Support/Exec Room" "$home/work"
+          printf '{"workFolder": "%s/work"}\n' "$home" > "$home/Library/Application Support/Exec Room/room.config.json"
+          cd "$app/exec-room"
+          HOME="$home" ROOM_APP=1 PORT=4191 ROOM_CONTEXT_CHECK=off "$app/node/bin/node" room-server.js > "$RUNNER_TEMP/room.log" 2>&1 &
+          room=$!
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:4191/room.html && break
+            kill -0 "$room" 2>/dev/null || { cat "$RUNNER_TEMP/room.log"; echo "::error::The room stopped while starting"; exit 1; }
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:4191/room.html || { cat "$RUNNER_TEMP/room.log"; echo "::error::The room's page didn't answer"; exit 1; }
+          kill -TERM "$room"
+          for i in $(seq 1 15); do kill -0 "$room" 2>/dev/null || break; sleep 1; done
+          kill -0 "$room" 2>/dev/null && { echo "::error::The room didn't stop on SIGTERM"; exit 1; }
+          cat "$RUNNER_TEMP/room.log"
