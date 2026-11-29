@@ -8,11 +8,25 @@ enum Settings {
     /// HOME when it is set, as the room (Node) reads it, so both always look in the same Application Support folder.
     static let home = ProcessInfo.processInfo.environment["HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
         ?? FileManager.default.homeDirectoryForCurrentUser
+    /// Folder mode (a launcher built by scripts/build-launcher.sh): the app starts the room in a clone of Exec Room on
+    /// this Mac, with that clone's own settings, data and port, instead of the copy inside the app. Set at build time
+    /// in Info.plist; the downloadable app has neither key.
+    static let codeFolder: URL? = (Bundle.main.object(forInfoDictionaryKey: "ExecRoomCodeFolder") as? String)
+        .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
+    static let folderNode: URL? = (Bundle.main.object(forInfoDictionaryKey: "ExecRoomNode") as? String)
+        .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+    static var folderMode: Bool { codeFolder != nil }
+    /// The app's name, as the menu and the window say it ("Exec Room", or a launcher's own name).
+    static let appName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Exec Room"
+
     /// The room's settings and data in app mode (ROOM_APP=1); the room uses the same folder.
     static let appDir = home.appendingPathComponent("Library/Application Support/Exec Room", isDirectory: true)
     static let configFile = appDir.appendingPathComponent("room.config.json")
-    static let pidFile = appDir.appendingPathComponent("room.pid")
-    static let logDir = home.appendingPathComponent("Library/Logs/Exec Room", isDirectory: true)
+    /// A launcher keeps its own record of the room it started, apart from the app's (they may run side by side).
+    static let pidFile = folderMode
+        ? home.appendingPathComponent("Library/Application Support/\(Bundle.main.bundleIdentifier ?? appName)/room.pid")
+        : appDir.appendingPathComponent("room.pid")
+    static let logDir = home.appendingPathComponent("Library/Logs/\(appName)", isDirectory: true)
     static let logFile = logDir.appendingPathComponent("room.log")
     static let suggestedWorkFolder = home.appendingPathComponent("Documents/Exec Room", isDirectory: true)
 

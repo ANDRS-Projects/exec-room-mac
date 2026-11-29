@@ -87,6 +87,23 @@ Every pull request is built the same way on one of GitHub's Macs (the **Build (m
 also starts the room inside the built app once. `exec-room.ref` pins the app's version, the Exec Room commit and the Node.js version; the script
 refuses a Node that isn't the official build or isn't that version.
 
+## A launcher for your own clone
+
+If you run Exec Room from a clone (`npm run room`), the same app can start that clone instead of its own copy: a
+window, a Dock icon, the menu, **Show Log** for what the room prints at start-up, and **Quit** that stops the room and
+every agent run. It runs whatever is checked out in your clone, with the clone's own settings, data and port, and
+asks no first-start questions. After pulling changes, Quit and open it again.
+
+```bash
+NAME="Exec Room (mine)" CODE_DIR=~/exec-room scripts/build-launcher.sh
+```
+
+It uses the `node` on your PATH (Node 22 or later; set `NODE` to choose another) and is written to
+`build/<NAME>.app`; move it to Applications. It names a folder and a Node on your Mac, so it stays on the Mac it was
+built on, and it never updates itself. Its own name and id keep it apart from the downloadable app, so both can be
+installed; to run both at once, give one another port (`defaults write <its id> port 4191`). Don't run a launcher and
+`npm run room` in the same clone at the same time.
+
 ## Releasing
 
 `scripts/release.sh` builds the download: the app signed with a Developer ID and notarised by Apple,

@@ -24,8 +24,9 @@ final class Room {
     private let queue = DispatchQueue(label: "room.output")
 
     /// The program and the code inside the app: Contents/Resources/node/bin/node and Contents/Resources/exec-room.
-    static var node: URL? { Bundle.main.resourceURL?.appendingPathComponent("node/bin/node") }
-    static var code: URL? { Bundle.main.resourceURL?.appendingPathComponent("exec-room", isDirectory: true) }
+    /// In folder mode: the clone's folder and the Node named when the launcher was built.
+    static var node: URL? { Settings.folderNode ?? Bundle.main.resourceURL?.appendingPathComponent("node/bin/node") }
+    static var code: URL? { Settings.codeFolder ?? Bundle.main.resourceURL?.appendingPathComponent("exec-room", isDirectory: true) }
 
     // MARK: Start
 
@@ -34,12 +35,24 @@ final class Room {
         guard let node = Self.node, let code = Self.code,
               FileManager.default.isExecutableFile(atPath: node.path),
               FileManager.default.fileExists(atPath: code.appendingPathComponent("room-server.js").path) else {
-            state = .failed("This copy of the app is incomplete (Node or the Exec Room's code is missing). Download it again.")
+            state = .failed(Settings.folderMode
+                ? "The Exec Room folder (\(Self.code?.path ?? "?")) or Node (\(Self.node?.path ?? "?")) isn't there any more. Build the launcher again."
+                : "This copy of the app is incomplete (Node or the Exec Room's code is missing). Download it again.")
             return
         }
         Self.stopLeftover()
+        try? FileManager.default.createDirectory(at: Settings.pidFile.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         var env = ProcessInfo.processInfo.environment
+        // Folder mode: the clone's own settings decide (its room.config.json, data/, port and how runs are paid for),
+        // as with `npm run room` in a terminal. Only a port set for the launcher itself is passed on.
+        if Settings.folderMode {
+            if UserDefaults.standard.integer(forKey: "port") != 0 { env["PORT"] = String(Settings.port) }
+            if env["USER"] == nil { env["USER"] = NSUserName() }
+            if env["LOGNAME"] == nil { env["LOGNAME"] = NSUserName() }
+            launch(env: env)
+            return
+        }
         // Settings that would point the room elsewhere, or pay for it differently, come only from the app.
         for name in ["ROOM_CONFIG_FILE", "ROOM_DATA_DIR", "ROOM_WORK_DIR", "ROOM_AUTH", "ROOM_ANTHROPIC_API_KEY",
                      "ROOM_ANTHROPIC_API_KEY_REF", "ANTHROPIC_API_KEY", "PORT"] {
@@ -59,6 +72,11 @@ final class Room {
             env["ROOM_ANTHROPIC_API_KEY"] = apiKey
         }
 
+        launch(env: env)
+    }
+
+    private func launch(env: [String: String]) {
+        guard let node = Self.node, let code = Self.code else { return }
         let log: FileHandle
         do {
             log = try Self.openLog()
