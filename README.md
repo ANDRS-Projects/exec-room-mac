@@ -7,6 +7,8 @@ room from the Dock or the menu bar, without a terminal.
 
 **[Download the latest version](https://github.com/ANDRS-Projects/exec-room-mac/releases/latest)**
 (`Exec-Room-<version>.dmg`, about 45 MB). For Macs with Apple silicon (M1 or later), macOS 13 or later.
+On an Intel Mac, or to run your own copy of Exec Room's code, use a [launcher](#a-launcher-for-your-own-clone)
+instead.
 
 1. **Install Claude Code** first, if you haven't: see the
    [Claude Code docs](https://code.claude.com/docs). The app runs Claude Code; it doesn't include it.
@@ -89,18 +91,31 @@ refuses a Node that isn't the official build or isn't that version.
 
 ## A launcher for your own clone
 
-If you run Exec Room from a clone (`npm run room`), the same app can start that clone instead of its own copy: a
-window, a Dock icon, the menu, **Show Log** for what the room prints at start-up, and **Quit** that stops the room and
-every agent run. It runs whatever is checked out in your clone, with the clone's own settings, data and port, and
-asks no first-start questions. After pulling changes, Quit and open it again.
+The downloadable app is the easiest way to run Exec Room, but it can't be used everywhere:
+
+- **Intel Macs.** The app is for Apple silicon only. It brings its own copy of Node.js, and a version that also
+  runs on Intel would roughly double the download for everyone.
+- **Your own code.** The app runs a fixed Exec Room release. If you change the room's code (as a contributor, or in a
+  fork with your own agents and adjustments), or want the newest code before it is released, you run a clone.
+- **macOS before 13, Linux and Windows.** There is no app; run Exec Room from a clone with `npm run room` (see the
+  [Exec Room README](https://github.com/ANDRS-Projects/exec-room#quick-start)). A launcher needs macOS 13 too.
+
+On a Mac, a launcher gives a clone what the app gives its own copy: a window, a Dock icon, the menu, **Show Log** for
+what the room prints at start-up, and **Quit** that stops the room and every agent run. It runs whatever is checked
+out in your clone, with the clone's own settings, data and port, and asks no first-start questions. After pulling
+changes, Quit and open it again.
+
+You need a clone of [Exec Room](https://github.com/ANDRS-Projects/exec-room) with `npm install` done, Node.js 22 or
+later ([nodejs.org](https://nodejs.org/en/download) or Homebrew), Xcode's command line tools to build the launcher
+(`xcode-select --install`), and [Claude Code](https://code.claude.com/docs). Then, in a clone of this repository:
 
 ```bash
 NAME="Exec Room (mine)" CODE_DIR=~/exec-room scripts/build-launcher.sh
 ```
 
-It uses the `node` on your PATH (Node 22 or later; set `NODE` to choose another) and is written to
-`build/<NAME>.app`; move it to Applications. It names a folder and a Node on your Mac, so it stays on the Mac it was
-built on, and it never updates itself. Its own name and id keep it apart from the downloadable app, so both can be
+It is built for your Mac's own processor (Apple silicon or Intel; `ARCH` chooses), uses the `node` on your PATH
+(set `NODE` to choose another) and is written to `build/<NAME>.app`; move it to Applications. It names a folder
+and a Node on your Mac, so it stays on the Mac it was built on, and it never updates itself. Its own name and id keep it apart from the downloadable app, so both can be
 installed; to run both at once, give one another port (`defaults write <its id> port 4191`). Don't run a launcher and
 `npm run room` in the same clone at the same time.
 
