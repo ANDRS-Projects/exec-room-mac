@@ -69,8 +69,8 @@ sparkle="$ROOT/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_
 ditto "$sparkle" "$APP/Contents/Frameworks/Sparkle.framework"
 rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
 
-echo "build-launcher: the icon, from the clone's own mark"
-"$ROOT/scripts/make-icon.sh" "$CODE_DIR/public/mark.svg" "$APP/Contents/Resources/AppIcon.icns"
+echo "build-launcher: the icon, the clone's own mark in the launcher's colours with a folder badge"
+"$ROOT/scripts/make-icon.sh" "$CODE_DIR/public/mark.svg" "$APP/Contents/Resources/AppIcon.icns" launcher
 
 # A signature for this Mac only can't use the hardened runtime: macOS would then refuse to load Sparkle (see
 # build-app.sh). With a Developer ID everything is signed by the same developer, so it can.
