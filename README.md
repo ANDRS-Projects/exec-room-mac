@@ -45,9 +45,9 @@ once by hand: quit Exec Room and drag the new version onto Applications.
      a **Sign in to Claude** button, and the app never sees your sign-in), or an Anthropic API key,
      paid per use with a limit per run and per day. The key is kept in your Mac's Keychain and
      handed only to the agent runs.
-- **The menu:** whether the room is running, **Show Room Window**, **Open in Browser**, **Show Log**, **Check for Updates…**, **Change Work
-  Folder…**, **Pay With** (plan or key) and **Quit Exec Room**. Changing the folder or how you pay
-  restarts the room and asks first, since agents that are working stop.
+- **The menu:** whether the room is running, **Show Room Window**, **Open in Browser**, **Show Log**, **Check for
+  Updates…**, **Change Work Folder…**, **Start Over…**, **Pay With** (plan or key) and **Quit Exec Room**. Changing
+  the folder or how you pay restarts the room and asks first, since agents that are working stop.
 - **Quit stops the room and every agent run.** If the app was force-quit and left its room running,
   the next start stops that room first, so nothing keeps running unseen.
 - If the room can't start (no work folder, a folder it refuses, the port in use), the app shows the
@@ -88,6 +88,27 @@ The app is written to `build/Exec Room.app` (about 120 MB), signed only for your
 Every pull request is built the same way on one of GitHub's Macs (the **Build (macOS)** check), which
 also starts the room inside the built app once. `exec-room.ref` pins the app's version, the Exec Room commit and the Node.js version; the script
 refuses a Node that isn't the official build or isn't that version.
+
+## Removing Exec Room
+
+Deleting the app from Applications removes only the app: your rooms, chats and settings stay, so a new copy picks
+up where you left off. To start fresh, choose **Start Over…** in the menu: it moves the room's settings, data and
+log to the Trash, deletes a saved API key and the app's preferences, and starts again with the first-start
+questions. Your work folder stays unless you tick the box.
+
+To remove Exec Room completely by hand:
+
+| What | Where |
+|---|---|
+| The app | `/Applications/Exec Room.app` |
+| Rooms, chats, agents, connections, settings | `~/Library/Application Support/Exec Room` |
+| The room's output | `~/Library/Logs/Exec Room` |
+| The app's preferences | `defaults delete nu.andrs.exec-room` |
+| A saved API key | Keychain Access, item "Exec Room: Anthropic API key" |
+| The window's stored page data | `~/Library/WebKit/nu.andrs.exec-room` and `~/Library/HTTPStorages/nu.andrs.exec-room` |
+| Your work folder and drafts | the folder you chose (yours to keep or delete) |
+
+Claude Code is a separate program; removing Exec Room leaves it as it is.
 
 ## A launcher for your own clone
 
