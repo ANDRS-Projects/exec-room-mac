@@ -42,7 +42,7 @@ final class RoomWindow: NSObject, WKNavigationDelegate, WKUIDelegate, NSWindowDe
 
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 820),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = "Exec Room"
+        w.title = Settings.appName
         w.contentView = web
         w.minSize = NSSize(width: 480, height: 400)
         w.isReleasedWhenClosed = false

@@ -46,6 +46,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         // First start: both questions, in order. Cancelling either quits, since the room can't start without them.
+        // A launcher (folder mode) asks neither: its clone has its own settings.
+        if Settings.folderMode {
+            startRoom()
+            return
+        }
         if Settings.workFolder == nil, !askWorkFolder(firstStart: true) { return NSApp.terminate(nil) }
         if Settings.billing == nil, !askBilling(firstStart: true) { return NSApp.terminate(nil) }
         startRoom()
@@ -128,6 +133,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        if Settings.folderMode {
+            // A launcher: the clone it runs, and nothing to set here (the clone's own settings apply).
+            menu.addItem(disabled("Runs: \(tilde(Settings.codeFolder?.path ?? "?"))"))
+            if withQuit {
+                menu.addItem(.separator())
+                menu.addItem(item("Quit \(Settings.appName)", #selector(NSApplication.terminate(_:)), key: "q", target: NSApp))
+            }
+            return
+        }
         menu.addItem(disabled("Work folder: \(tilde(Settings.workFolder ?? "not chosen"))"))
         menu.addItem(item("Change Work Folder…", #selector(changeWorkFolder)))
         let pay = NSMenuItem(title: "Pay With", action: nil, keyEquivalent: "")
@@ -155,7 +169,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch room.state {
         case .stopped: return "Exec Room is stopped"
         case .starting: return "Exec Room is starting…"
-        case .running: return Settings.billing == .key ? "Running, paid with your API key" : "Running on your Claude plan"
+        case .running:
+            if Settings.folderMode { return "Exec Room is running" }  // how it pays is the clone's own setting
+            return Settings.billing == .key ? "Running, paid with your API key" : "Running on your Claude plan"
         case .failed: return "Exec Room stopped: see Show Log"
         }
     }
