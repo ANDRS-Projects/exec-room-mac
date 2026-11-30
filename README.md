@@ -137,9 +137,9 @@ NAME="Exec Room (mine)" CODE_DIR=~/exec-room scripts/build-launcher.sh
 It is built for your Mac's own processor (Apple silicon or Intel) and runs natively, never through Rosetta. It uses
 the `node` on your PATH (set `NODE` to choose another) and is written to `build/<NAME>.app`; move it to
 Applications. It names a folder and a Node on your Mac, so it stays on the Mac it was built on, and it never updates
-itself. Its own name and id keep it apart from the downloadable app, so both can be installed; to run both at once,
-give one another port (`defaults write <its id> port 4191`). Don't run a launcher and `npm run room` in the same
-clone at the same time.
+itself. Its icon (the mark in cream with a navy border and a folder badge), name and id keep it apart from the
+downloadable app, so both can be installed; to run both at once, give one another port (`defaults write <its id>
+port 4191`). Don't run a launcher and `npm run room` in the same clone at the same time.
 
 ## Releasing
 
