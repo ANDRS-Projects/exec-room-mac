@@ -12,8 +12,10 @@
 #            preferences, and can run side by side on different ports.
 # NODE       the Node to run it with (default: the `node` on your PATH now; at least version 22).
 # SIGN_ID    a "Developer ID Application: …" certificate, or "-" (default) to sign it for this Mac only.
-# ARCH       arm64 (Apple silicon) or x86_64 (Intel); default this Mac's own. Unlike the downloadable app, a launcher
-#            works on Intel Macs too: it brings no Node of its own, and Sparkle's framework has both.
+#
+# It is built for this Mac's own processor, Apple silicon or Intel, and runs natively on it, never through Rosetta.
+# Unlike the downloadable app, a launcher works on Intel Macs too: it brings no Node of its own, and Sparkle's
+# framework has both.
 #
 # The launcher stays on the Mac it was built on: it names a folder and a Node there. It has no updates of its own.
 set -eu
@@ -24,7 +26,8 @@ NAME=${NAME:-Exec Room (clone)}
 slug=$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//;s/-$//')
 BUNDLE_ID=${BUNDLE_ID:-nu.andrs.exec-room.launcher.$slug}
 SIGN_ID=${SIGN_ID:--}
-ARCH=${ARCH:-$(uname -m)}
+# The processor itself, not `uname -m`, which says x86_64 in a terminal that runs through Rosetta.
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ]; then ARCH=arm64; else ARCH=x86_64; fi
 APP="$ROOT/build/$NAME.app"
 
 fail() { echo "build-launcher: $*" >&2; exit 1; }
@@ -39,7 +42,6 @@ NODE=$(cd "$(dirname "$NODE")" && pwd)/$(basename "$NODE")
 major=$("$NODE" -p 'process.versions.node.split(".")[0]')
 [ "$major" -ge 22 ] || fail "$NODE is Node $major; Exec Room needs 22 or later"
 [ "$BUNDLE_ID" != "nu.andrs.exec-room" ] || fail "BUNDLE_ID must differ from the downloadable app's"
-case "$ARCH" in arm64|x86_64) ;; *) fail "ARCH must be arm64 or x86_64, not $ARCH" ;; esac
 
 echo "build-launcher: the program"
 swift build --package-path "$ROOT" -c release --arch "$ARCH" >/dev/null
