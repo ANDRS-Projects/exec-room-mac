@@ -80,7 +80,7 @@ unpacked Node.js build for Apple silicon from [nodejs.org](https://nodejs.org/en
 version in [`exec-room.ref`](exec-room.ref), and a clone of Exec Room:
 
 ```bash
-NODE_DIR=~/Downloads/node-v22.23.1-darwin-arm64 EXEC_ROOM_DIR=~/exec-room scripts/build-app.sh
+NODE_DIR=~/Downloads/node-v22.23.5-darwin-arm64 EXEC_ROOM_DIR=~/exec-room scripts/build-app.sh
 ```
 
 The app is written to `build/Exec Room.app` (about 120 MB), signed only for your own Mac unless
